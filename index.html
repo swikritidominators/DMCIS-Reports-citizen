@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DMCIS Citizen Report Portal</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p data-i18n="loading">Loading DMCIS Portal...</p>
+    </div>
+
+    <!-- Guide Me Assistant -->
+    <div id="guide-overlay" class="guide-overlay hidden">
+        <div class="guide-content">
+            <div class="guide-mascot">🤖</div>
+            <div class="guide-text" id="guide-text" data-i18n="guideWelcome">Welcome to DMCIS Citizen Report</div>
+            <div class="guide-buttons">
+                <button onclick="skipGuide()" data-i18n="skip">Skip</button>
+                <button onclick="nextGuideStep()" id="guide-next" data-i18n="next">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <div class="nav-brand">
+            <span class="logo">🛡️</span>
+            <div class="brand-text">
+                <h1>DMCIS</h1>
+                <small data-i18n="subtitle">File your Water Logging Report</small>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <button onclick="showSection('heatmap')" class="nav-btn active" data-section="heatmap">
+                <span>🗺️</span> <span data-i18n="navMap">Zone Map</span>
+            </button>
+            <button onclick="showSection('report')" class="nav-btn" data-section="report">
+                <span>📝</span> <span data-i18n="navReport">Report Issue</span>
+            </button>
+            <button onclick="showSection('tracking')" class="nav-btn" data-section="tracking">
+                <span>📊</span> <span data-i18n="navTrack">My Reports</span>
+            </button>
+            <button onclick="showSection('helper')" class="nav-btn" data-section="helper">
+                <span>🆘</span> <span data-i18n="navHelp">Helplines</span>
+            </button>
+        </div>
+
+        <div class="nav-tools">
+            <button onclick="toggleLanguage()" class="lang-btn" id="lang-btn">EN / हिंदी</button>
+            <button onclick="startGuide()" class="guide-btn" data-i18n="guideMe">❓ Guide Me</button>
+        </div>
+    </nav>
+
+    <!-- Main Content Areas -->
+    <main class="main-container">
+        
+        <!-- SECTION 1: Zonal Heat Map -->
+        <section id="heatmap-section" class="section active">
+            <div class="section-header">
+                <h2 data-i18n="zonalHeatMap">Zonal Heat Map - Delhi Wards</h2>
+                <div class="legend">
+                    <div class="legend-item"><span class="dot red"></span> <span data-i18n="critical">Track</span></div>
+                    <div class="legend-item"><span class="dot yellow"></span> <span data-i18n="moderate">Report </span></div>
+                    <div class="legend-item"><span class="dot green"></span> <span data-i18n="good">Action</span></div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <div id="delhi-map"></div>
+                <div class="ward-info-panel" id="ward-info">
+                    <h3 data-i18n="selectZone">Select a Zone</h3>
+                    <p data-i18n="clickWard">Click on any ward marker to view details</p>
+                </div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <h4 data-i18n="totalWards">Total Wards</h4>
+                    <span class="stat-number">250</span>
+                </div>
+                <div class="stat-card">
+                    <h4 data-i18n="issuesToday">Issues Today</h4>
+                    <span class="stat-number" id="today-issues">142</span>
+                </div>
+                <div class="stat-card">
+                    <h4 data-i18n="resolutionRate">Resolution Rate</h4>
+                    <span class="stat-number" id="resolution-rate">68%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Report Form -->
+        <section id="report-section" class="section">
+            <div class="report-container">
+                <div class="form-header">
+                    <h2 data-i18n="newIncident">New Incident Report</h2>
+                    <div class="safety-engine" id="safety-tips">
+                        <strong data-i18n="safetyTip">💡 Safety Tip:</strong> <span data-i18n="safetyDefault">Ensure you're in a safe location before recording video near electrical hazards.</span>
+                    </div>
+                </div>
+
+                <form id="incident-form" onsubmit="submitReport(event)">
+                    <!-- Step 1: Basic Info -->
+                    <div class="form-step active" data-step="1">
+                        <h3 data-i18n="personalDetails">Personal Details</h3>
+                        <div class="form-group">
+                            <label data-i18n="fullName">Full Name *</label>
+                            <input type="text" id="reporter-name" required placeholder="Enter your full name" data-i18n-placeholder="placeholderName">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="contactNumber">Contact Number *</label>
+                            <input type="tel" id="reporter-phone" required placeholder="+91 98765 43210" pattern="[0-9]{10}">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="residence">Residence/Location *</label>
+                            <input type="text" id="reporter-address" required placeholder="Sector 171 Extension, Rohini" data-i18n-placeholder="placeholderAddress">
+                        </div>
+                        <button type="button" class="btn-next" onclick="nextStep(2)" data-i18n="nextBtn">Next →</button>
+                    </div>
+
+                    <!-- Step 2: Incident Category -->
+                    <div class="form-step" data-step="2">
+                        <h3 data-i18n="incidentCategory">Incident Category</h3>
+                        <div class="category-grid">
+                            <div class="category-card" onclick="selectCategory('water')">
+                                <span class="icon">🌊</span>
+                                <h4 data-i18n="catWater">Water Logging</h4>
+                                <p data-i18n="descWater">Flooding, stagnant water</p>
+                            </div>
+                            <div class="category-card" onclick="selectCategory('drainage')">
+                                <span class="icon">🕳️</span>
+                                <h4 data-i18n="catDrainage">Drainage & Sewage</h4>
+                                <p data-i18n="descDrainage">Blocked drains, overflow</p>
+                            </div>
+                            <div class="category-card" onclick="selectCategory('infrastructure')">
+                                <span class="icon">🛣️</span>
+                                <h4 data-i18n="catRoad">Road Hazards</h4>
+                                <p data-i18n="descRoad">Potholes, cave-ins</p>
+                            </div>
+                            <div class="category-card" onclick="selectCategory('electrical')">
+                                <span class="icon">⚡</span>
+                                <h4 data-i18n="catElec">Electrical Safety</h4>
+                                <p data-i18n="descElec">Wires, transformers</p>
+                            </div>
+                            <div class="category-card" onclick="selectCategory('sanitation')">
+                                <span class="icon">🗑️</span>
+                                <h4 data-i18n="catSan">Sanitation</h4>
+                                <p data-i18n="descSan">Garbage, dead animals</p>
+                            </div>
+                        </div>
+                        <div id="subcategory-container" class="subcategory-container hidden">
+                            <label data-i18n="specificIssue">Specific Issue *</label>
+                            <select id="subcategory" required>
+                                <option value="" data-i18n="selectSpecific">Select specific issue...</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="prevStep(1)" data-i18n="back">← Back</button>
+                            <button type="button" class="btn-next" onclick="nextStep(3)" data-i18n="nextBtn">Next →</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Media & GPS -->
+                    <div class="form-step" data-step="3">
+                        <h3 data-i18n="evidenceLocation">Evidence & Location</h3>
+                        
+                        <div class="gps-tracker">
+                            <button type="button" onclick="getLocation()" class="gps-btn">
+                                <span>📍</span> <span data-i18n="getGPS">Get Current GPS Location</span>
+                            </button>
+                            <div id="gps-display" class="gps-display">
+                                <small data-i18n="noLocation">No location captured yet</small>
+                            </div>
+                        </div>
+
+                        <div class="media-options">
+                            <h4 data-i18n="reportMethod">Report Method (Select one) *</h4>
+                            
+                            <div class="media-tabs">
+                                <button type="button" class="tab-btn active" onclick="switchMediaTab('photo')" data-i18n="tabPhoto">📷 Photo + Text</button>
+                                <button type="button" class="tab-btn" onclick="switchMediaTab('voice')" data-i18n="tabVoice">🎙️ Voice</button>
+                                <button type="button" class="tab-btn" onclick="switchMediaTab('video')" data-i18n="tabVideo">🎥 Video</button>
+                            </div>
+
+                            <div id="media-photo" class="media-panel active">
+                                <div class="upload-zone" id="photo-upload">
+                                    <input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handleFileUpload(this, 'photo')">
+                                    <div class="upload-prompt">
+                                        <span class="upload-icon">📷</span>
+                                        <p data-i18n="clickUploadPhoto">Click to capture or upload photo</p>
+                                        <small>JPG, PNG (Max 5MB)</small>
+                                    </div>
+                                    <div class="upload-preview hidden" id="photo-preview"></div>
+                                </div>
+                                <div class="ai-check-status" id="ai-status"></div>
+                                <textarea id="issue-description" placeholder="Describe the issue in detail..." rows="4" data-i18n-placeholder="placeholderDesc"></textarea>
+                            </div>
+
+                            <div id="media-voice" class="media-panel">
+                                <div class="recorder-ui">
+                                    <button type="button" class="record-btn" id="voice-record-btn" onclick="toggleVoiceRecord()">
+                                        <span class="record-icon">🔴</span>
+                                        <span id="record-text" data-i18n="startRecord">Start Recording</span>
+                                    </button>
+                                    <div class="recording-timer hidden" id="voice-timer">00:00</div>
+                                    <audio id="voice-player" controls class="hidden"></audio>
+                                </div>
+                                <input type="file" id="voice-input" accept="audio/mp3" class="hidden" onchange="handleFileUpload(this, 'voice')">
+                                <p class="helper-text" data-i18n="orUploadMP3">Or upload MP3</p>
+                            </div>
+
+                            <div id="media-video" class="media-panel">
+                                <div class="upload-zone" id="video-upload">
+                                    <input type="file" id="video-input" accept="video/*" capture="environment" onchange="handleFileUpload(this, 'video')">
+                                    <div class="upload-prompt">
+                                        <span class="upload-icon">🎥</span>
+                                        <p data-i18n="clickUploadVideo">Click to record or upload video</p>
+                                        <small>MP4 (Max 50MB)</small>
+                                    </div>
+                                    <video id="video-preview" class="hidden" controls width="100%"></video>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="guidelines-box">
+                            <h5 data-i18n="citizenGuidelines">⚠️ Citizen Guidelines</h5>
+                            <ul>
+                                <li data-i18n="guide1">Do not upload AI-generated or manipulated images</li>
+                                <li data-i18n="guide2">Ensure the issue is clearly visible in media</li>
+                                <li data-i18n="guide3">Do not include faces of unrelated persons</li>
+                                <li data-i18n="guide4">For electrical hazards, maintain safe distance</li>
+                                <li data-i18n="guide5">False reporting is punishable under IPC Section 182</li>
+                            </ul>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="prevStep(2)" data-i18n="back">← Back</button>
+                            <button type="submit" class="btn-submit" data-i18n="submitReport">Submit Report</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Success/Receipt Modal -->
+                <div id="receipt-modal" class="modal hidden">
+                    <div class="modal-content receipt-content">
+                        <div class="receipt-header">
+                            <div class="receipt-badge">✓</div>
+                            <h2 data-i18n="officialReceipt">DMCIS OFFICIAL RECEIPT</h2>
+                            <p class="receipt-id"><span data-i18n="ticketNo">Ticket No:</span> <span id="receipt-number">DEL12345</span></p>
+                        </div>
+                        
+                        <div class="receipt-body" id="receipt-details">
+                            <!-- Dynamic content -->
+                        </div>
+
+                        <div class="receipt-footer">
+                            <button onclick="downloadReceipt()" class="btn-primary" data-i18n="downloadPDF">📥 Download PDF</button>
+                            <button onclick="closeReceipt(); showSection('tracking')" class="btn-secondary" data-i18n="trackIssue">Track Issue →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Tracking Dashboard -->
+        <section id="tracking-section" class="section">
+            <div class="dashboard-header">
+                <h2 data-i18n="myReports">My Reports History</h2>
+                <div class="filters">
+                    <button onclick="filterReports('all')" class="filter-btn active" data-i18n="filterAll">All</button>
+                    <button onclick="filterReports('active')" class="filter-btn" data-i18n="filterActive">Active</button>
+                    <button onclick="filterReports('resolved')" class="filter-btn" data-i18n="filterResolved">Resolved</button>
+                </div>
+            </div>
+
+            <div class="reports-grid" id="reports-container">
+                <!-- Dynamic reports inserted here -->
+            </div>
+
+            <div id="noReportsMsg" class="hidden" style="text-align: center; color: var(--text-muted); padding: 2rem;" data-i18n="noReportsYet">
+                No reports submitted yet.
+            </div>
+
+            <!-- Detail View Modal -->
+            <div id="tracking-modal" class="modal hidden">
+                <div class="modal-content tracking-detail">
+                    <button class="close-btn" onclick="closeTrackingModal()">×</button>
+                    <div id="tracking-content"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Helper/Helplines -->
+        <section id="helper-section" class="section">
+            <h2 data-i18n="emergencyHelplines">Emergency Helplines & Authorities</h2>
+            
+            <div class="helpline-grid">
+                <div class="helpline-card critical">
+                    <div class="helpline-icon">💧</div>
+                    <h3 data-i18n="helpWater">Water, Sewage & Drainage</h3>
+                    <p class="dept-name" data-i18n="deptDJB">Delhi Jal Board (DJB)</p>
+                    <div class="contact-list">
+                        <a href="tel:1916" class="contact-item primary">1916 <span data-i18n="hour24">(24x7 Toll-free)</span></a>
+                        <a href="tel:8383068300" class="contact-item">8383068300 <span data-i18n="flooding">(Flooding)</span></a>
+                        <a href="https://wa.me/919650291021" class="contact-item whatsapp">WhatsApp: 9650291021</a>
+                    </div>
+                </div>
+
+                <div class="helpline-card critical">
+                    <div class="helpline-icon">🛣️</div>
+                    <h3 data-i18n="helpRoad">Potholes & Main Roads</h3>
+                    <p class="dept-name" data-i18n="deptPWD">Public Works Dept (PWD)</p>
+                    <div class="contact-list">
+                        <a href="tel:1908" class="contact-item primary">1908 <span data-i18n="hour24">(24x7)</span></a>
+                        <a href="tel:1800110093" class="contact-item">1800-11-0093 <span data-i18n="tollFree">(Toll-free)</span></a>
+                        <a href="https://wa.me/918130188222" class="contact-item whatsapp">WhatsApp: 8130188222</a>
+                    </div>
+                </div>
+
+                <div class="helpline-card">
+                    <div class="helpline-icon">🗑️</div>
+                    <h3 data-i18n="helpGarbage">Garbage & Streetlights</h3>
+                    <p class="dept-name" data-i18n="deptMCD">Municipal Corp (MCD)</p>
+                    <div class="contact-list">
+                        <a href="tel:155305" class="contact-item primary">155305</a>
+                        <a href="#" class="contact-item" data-i18n="appMCD">App: MCD 311</a>
+                    </div>
+                </div>
+
+                <div class="helpline-card danger">
+                    <div class="helpline-icon">⚡</div>
+                    <h3 data-i18n="helpElec">Electrical Emergencies</h3>
+                    <p class="dept-name" data-i18n="deptElec">BSES/TPDDL</p>
+                    <div class="contact-list">
+                        <a href="tel:19122" class="contact-item primary">19122 <span data-i18n="bses">(BSES)</span></a>
+                        <a href="tel:19124" class="contact-item">19124 <span data-i18n="tataPower">(Tata Power)</span></a>
+                        <a href="tel:01141999808" class="contact-item">011-41999808 <span data-i18n="streetLight">(Streetlights)</span></a>
+                    </div>
+                </div>
+
+                <div class="helpline-card">
+                    <div class="helpline-icon">🏛️</div>
+                    <h3 data-i18n="helpNDMC">New Delhi Areas (NDMC)</h3>
+                    <p class="dept-name" data-i18n="deptNDMC">VIP Zone Authority</p>
+                    <div class="contact-list">
+                        <a href="tel:1533" class="contact-item primary">1533</a>
+                        <a href="tel:01149993555" class="contact-item">011-49993555</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
